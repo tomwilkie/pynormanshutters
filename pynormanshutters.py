@@ -4,9 +4,7 @@ import queue
 import requests
 import zeroconf
 
-HEADERS = {
-    "Content-Type": "application/json"
-}
+HEADERS = {"Content-Type": "application/json"}
 DEFAULT_PASSWORD = "123456789"
 SERVICE_NAME_PREFIX = "NORMANHUB_"
 
@@ -113,9 +111,15 @@ def main():
     parser.add_argument(
         "command",
         choices=[
-            "get_window_info", "get_room_info", "get_scene_info", "get_schedule_info",
-            "fullclose", "fullopen",
-            "open_window", "close_window", "set_window_position",
+            "get_window_info",
+            "get_room_info",
+            "get_scene_info",
+            "get_schedule_info",
+            "fullclose",
+            "fullopen",
+            "open_window",
+            "close_window",
+            "set_window_position",
         ],
         help="Command to execute",
     )

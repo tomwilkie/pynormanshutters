@@ -92,30 +92,22 @@ class TestClient:
     def test_open_window(self):
         with patch.object(self.client, "_remote_control", return_value={}) as mock_rc:
             self.client.open_window(42)
-            mock_rc.assert_called_once_with(
-                {"type": "fullopen", "action": 4, "id": 42}
-            )
+            mock_rc.assert_called_once_with({"type": "fullopen", "action": 4, "id": 42})
 
     def test_close_window(self):
         with patch.object(self.client, "_remote_control", return_value={}) as mock_rc:
             self.client.close_window(42)
-            mock_rc.assert_called_once_with(
-                {"type": "fullclose", "action": 4, "id": 42}
-            )
+            mock_rc.assert_called_once_with({"type": "fullclose", "action": 4, "id": 42})
 
     def test_set_window_position(self):
         with patch.object(self.client, "_remote_control", return_value={}) as mock_rc:
             self.client.set_window_position(42, 20)
-            mock_rc.assert_called_once_with(
-                {"type": "window", "action": 1, "id": 42, "position": 20}
-            )
+            mock_rc.assert_called_once_with({"type": "window", "action": 1, "id": 42, "position": 20})
 
     def test_set_window_position_fully_open(self):
         with patch.object(self.client, "_remote_control", return_value={}) as mock_rc:
             self.client.set_window_position(5, FULLY_OPEN_POSITION)
-            mock_rc.assert_called_once_with(
-                {"type": "window", "action": 1, "id": 5, "position": FULLY_OPEN_POSITION}
-            )
+            mock_rc.assert_called_once_with({"type": "window", "action": 1, "id": 5, "position": FULLY_OPEN_POSITION})
 
     def test_client_sets_session_cookie(self):
         client = Client("10.0.0.1", "my-cookie")
