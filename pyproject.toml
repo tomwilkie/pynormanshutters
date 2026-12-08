@@ -14,18 +14,25 @@ dependencies = [
     "zeroconf",
 ]
 
+[dependency-groups]
+dev = [
+    "build==1.6.1",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+    "twine==7.0.0",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
-[tool.bumpversion]
-current_version = "0.1.4"
-commit = true
-tag = true
-tag_name = "v{new_version}"
-commit_args = "--no-verify"
-message = "chore: bump version to {new_version} [skip release]"
+[tool.ruff]
+line-length = 120
 
-[[tool.bumpversion.files]]
-filename = "pyproject.toml"
-search = 'version = "{current_version}"'
-replace = 'version = "{new_version}"'
+[tool.ruff.lint]
+# The rules flake8 ran by default: pycodestyle errors and warnings, and pyflakes.
+select = ["E", "W", "F"]
+
+[tool.uv]
+# The dev tools need Python 3.10 or later. Lock for those versions only, so the
+# package itself can keep supporting 3.9.
+environments = ["python_version >= '3.10'"]
