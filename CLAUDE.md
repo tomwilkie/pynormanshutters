@@ -2,22 +2,26 @@
 
 ## Setup
 
-Install all dependencies (runtime + dev):
+Install all dependencies (runtime + dev) with `uv`:
 
 ```bash
-pip install -r requirements.txt -r requirements-dev.txt
+uv sync
 ```
+
+Dev tools (`ruff`, `pytest`, `build`, `twine`) are pinned in the `dev` dependency group in `pyproject.toml`, and
+`uv.lock` pins everything else.
 
 ## After making any code changes
 
-Always run lint and tests before committing:
+Always run lint, format check and tests before committing:
 
 ```bash
-flake8 pynormanshutters.py tests/
-pytest
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest
 ```
 
-Both must pass with zero errors/failures.
+All must pass with zero errors/failures. Run `uv run ruff format .` to fix formatting.
 
 ## Adding new functionality
 
@@ -27,4 +31,15 @@ Both must pass with zero errors/failures.
 
 ## Lint rules
 
-Configured in `.flake8` — max line length is 120. Do not use bare `f"..."` strings without `{}` placeholders.
+Configured in `[tool.ruff]` in `pyproject.toml` — max line length is 120. Do not use bare `f"..."` strings without
+`{}` placeholders.
+
+## Releasing
+
+`main` is protected, so releases start from a tag:
+
+1. In a pull request, bump `version` in `pyproject.toml` (for example `uv version --bump patch`) and merge it.
+2. Tag the merge commit on `main` with `v<version>` and push the tag.
+
+The `Release` workflow checks the tag matches `pyproject.toml`, builds the package, creates a GitHub release with
+generated notes and publishes to PyPI with trusted publishing.
