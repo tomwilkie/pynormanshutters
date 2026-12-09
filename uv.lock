@@ -669,7 +669,7 @@ wheels = [
 
 [[package]]
 name = "pynormanshutters"
-version = "0.1.4"
+version = "0.1.5"
 source = { editable = "." }
 dependencies = [
     { name = "requests", marker = "python_full_version >= '3.10'" },
