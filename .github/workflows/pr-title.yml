@@ -1,0 +1,26 @@
+name: PR title
+
+# Pull requests are squash-merged with the title as the commit message, and release-please
+# reads those messages, so every title must be a Conventional Commit: `fix: …` and `feat: …`
+# release, `chore`, `ci`, `docs`, `test` and the rest do not. This runs apart from ci.yml
+# because it must also run when a title is edited.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5  # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

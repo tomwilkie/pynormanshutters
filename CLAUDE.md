@@ -34,12 +34,23 @@ All must pass with zero errors/failures. Run `uv run ruff format .` to fix forma
 Configured in `[tool.ruff]` in `pyproject.toml` — max line length is 120. Do not use bare `f"..."` strings without
 `{}` placeholders.
 
+## Commits and pull requests
+
+`main` is protected, so every change goes through a pull request, which is squash-merged with its title as the commit
+message. Titles are Conventional Commits, `<type>(<area>): <lowercase summary>`, for example `fix(client): handle an
+empty room list` or `ci: pin ruff`. The type decides whether the change is released (see Releasing), and
+`pr-title.yml` rejects any other form. Explain why in the pull request body when the change is not self-evident.
+
 ## Releasing
 
-`main` is protected, so releases start from a tag:
+release-please makes the releases. Don't bump `version` in `pyproject.toml` or `uv.lock`, or push tags, by hand.
 
-1. In a pull request, bump `version` in `pyproject.toml` (for example `uv version --bump patch`) and merge it.
-2. Tag the merge commit on `main` with `v<version>` and push the tag.
+1. A pull request titled `fix: …`, `feat: …`, `perf: …` or `revert: …` merges into `main`.
+2. `release.yml` opens or updates the release pull request, which bumps `version` in `pyproject.toml`, `uv.lock` and
+   `.release-please-manifest.json` and adds to `CHANGELOG.md`. It merges itself once its checks pass.
+3. On that merge, `release.yml` tags `v<version>`, publishes the GitHub release, builds the package, attaches it to
+   the release and publishes it to PyPI with trusted publishing.
 
-The `Release` workflow checks the tag matches `pyproject.toml`, builds the package, creates a GitHub release with
-generated notes and publishes to PyPI with trusted publishing.
+Titles typed `chore`, `ci`, `docs`, `test`, `build`, `style` or `refactor` don't release. Renovate types updates to the
+runtime dependencies in `[project] dependencies` `fix(deps)` and everything else `chore(deps)`. `CHANGELOG.md` is
+written by release-please; don't edit it by hand.
