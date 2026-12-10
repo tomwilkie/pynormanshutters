@@ -15,6 +15,10 @@ permissions:
 
 jobs:
   claude-review:
+    # Skip pull requests opened by bots (Renovate, the release app), and pushes by bots
+    # to anyone's pull request. Bot changes are dependency and release bumps, which the
+    # required checks already cover.
+    if: ${{ github.event.pull_request.user.type != 'Bot' && !endsWith(github.actor, '[bot]') }}
     # Optional: Filter by PR author
     # if: |
     #   github.event.pull_request.user.login == 'external-contributor' ||
@@ -39,7 +43,6 @@ jobs:
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f  # v1.0.296
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          allowed_bots: 'renovate'
           plugin_marketplaces: 'https://github.com/anthropics/claude-code.git'
           plugins: 'code-review@claude-code-plugins'
           prompt: '/code-review:code-review ${{ github.repository }}/pull/${{ github.event.pull_request.number }}'
