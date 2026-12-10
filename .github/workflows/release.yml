@@ -43,12 +43,15 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
 
       - name: Merge the release pull request once its checks pass
-        if: steps.release.outputs.prs_created == 'true'
+        # `pr` is empty unless a release pull request was opened or updated. Test it directly,
+        # and parse it in the shell: fromJSON on an empty `pr` failed the run that published
+        # the first release.
+        if: steps.release.outputs.pr != ''
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
-          PR: ${{ fromJSON(steps.release.outputs.pr).number }}
-        run: gh pr merge "$PR" --auto --squash
+          PR_JSON: ${{ steps.release.outputs.pr }}
+        run: gh pr merge "$(jq -r .number <<<"$PR_JSON")" --auto --squash
 
   build:
     needs: release-please
