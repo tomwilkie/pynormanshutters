@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", "group:allNonMajor"],
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", "group:allNonMajor", ":semanticCommits"],
   "minimumReleaseAge": "3 days",
   "schedule": ["* * * * 1,3,5"],
   "customManagers": [
@@ -13,5 +13,20 @@
   ],
   "lockFileMaintenance": {
     "enabled": true
-  }
+  },
+  "packageRules": [
+    {
+      "description": "Runtime dependencies: what pip installs with the package, from [project] dependencies in pyproject.toml. Typed fix, so that merging one makes release-please release",
+      "matchManagers": ["pep621"],
+      "matchDepTypes": ["project.dependencies"],
+      "semanticCommitType": "fix"
+    },
+    {
+      "description": "Batch runtime minor and patch updates in their own group, apart from the chore group, so a release is never hidden in it. Majors still arrive on their own",
+      "matchManagers": ["pep621"],
+      "matchDepTypes": ["project.dependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "runtime dependencies"
+    }
+  ]
 }
