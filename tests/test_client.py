@@ -1,150 +1,94 @@
-from unittest.mock import MagicMock, patch
+import io
+from unittest.mock import patch
 
 import pytest
+import requests
 
-import pynormanshutters
-from pynormanshutters import Client, login, FULLY_OPEN_POSITION
-
-
-class TestClient:
-    def setup_method(self):
-        self.client = Client("192.168.1.100", "test-session-token")
-
-    def _mock_post(self, return_value):
-        mock_response = MagicMock()
-        mock_response.json.return_value = return_value
-        self.client.session.post = MagicMock(return_value=mock_response)
-        return mock_response
-
-    def test_get_window_info(self):
-        expected = {"data": [{"id": 1, "name": "Living Room"}]}
-        self._mock_post(expected)
-
-        result = self.client.get_window_info()
-
-        self.client.session.post.assert_called_once_with(
-            "http://192.168.1.100/cgi-bin/cgi/getWindowInfo",
-            headers=pynormanshutters.HEADERS,
-        )
-        assert result == expected
-
-    def test_get_room_info(self):
-        expected = {"data": [{"id": 2, "name": "Bedroom"}]}
-        self._mock_post(expected)
-
-        result = self.client.get_room_info()
-
-        self.client.session.post.assert_called_once_with(
-            "http://192.168.1.100/cgi-bin/cgi/getRoomInfo",
-            headers=pynormanshutters.HEADERS,
-        )
-        assert result == expected
-
-    def test_get_scene_info(self):
-        expected = {"data": []}
-        self._mock_post(expected)
-
-        result = self.client.get_scene_info()
-
-        self.client.session.post.assert_called_once_with(
-            "http://192.168.1.100/cgi-bin/cgi/getSceneInfo",
-            headers=pynormanshutters.HEADERS,
-        )
-        assert result == expected
-
-    def test_get_schedule_info(self):
-        expected = {"data": []}
-        self._mock_post(expected)
-
-        result = self.client.get_schedule_info()
-
-        self.client.session.post.assert_called_once_with(
-            "http://192.168.1.100/cgi-bin/cgi/getScheduleInfo",
-            headers=pynormanshutters.HEADERS,
-        )
-        assert result == expected
-
-    def test_remote_control_posts_body(self):
-        expected = {"result": "ok"}
-        self._mock_post(expected)
-        body = {"type": "fullclose", "action": 1}
-
-        result = self.client._remote_control(body)
-
-        self.client.session.post.assert_called_once_with(
-            "http://192.168.1.100/cgi-bin/cgi/RemoteControl",
-            headers=pynormanshutters.HEADERS,
-            json=body,
-        )
-        assert result == expected
-
-    def test_fullclose(self):
-        with patch.object(self.client, "_remote_control", return_value={"result": "ok"}) as mock_rc:
-            result = self.client.fullclose()
-            mock_rc.assert_called_once_with({"type": "fullclose", "action": 1})
-            assert result == {"result": "ok"}
-
-    def test_fullopen(self):
-        with patch.object(self.client, "_remote_control", return_value={"result": "ok"}) as mock_rc:
-            self.client.fullopen()
-            mock_rc.assert_called_once_with({"type": "fullopen", "action": 1})
-
-    def test_open_window(self):
-        with patch.object(self.client, "_remote_control", return_value={}) as mock_rc:
-            self.client.open_window(42)
-            mock_rc.assert_called_once_with({"type": "fullopen", "action": 4, "id": 42})
-
-    def test_close_window(self):
-        with patch.object(self.client, "_remote_control", return_value={}) as mock_rc:
-            self.client.close_window(42)
-            mock_rc.assert_called_once_with({"type": "fullclose", "action": 4, "id": 42})
-
-    def test_set_window_position(self):
-        with patch.object(self.client, "_remote_control", return_value={}) as mock_rc:
-            self.client.set_window_position(42, 20)
-            mock_rc.assert_called_once_with({"type": "window", "action": 1, "id": 42, "position": 20})
-
-    def test_set_window_position_fully_open(self):
-        with patch.object(self.client, "_remote_control", return_value={}) as mock_rc:
-            self.client.set_window_position(5, FULLY_OPEN_POSITION)
-            mock_rc.assert_called_once_with({"type": "window", "action": 1, "id": 5, "position": FULLY_OPEN_POSITION})
-
-    def test_client_sets_session_cookie(self):
-        client = Client("10.0.0.1", "my-cookie")
-        assert client.session.cookies.get("Session") == "my-cookie"
-        assert client.addr == "10.0.0.1"
+from pynormanshutters import Client, login
 
 
-class TestLogin:
-    def test_login_posts_correct_url_and_password(self):
-        mock_response = MagicMock()
-        mock_response.cookies.get.return_value = "returned-session"
+@pytest.fixture
+def make_response():
+    """Build a real requests.Response with the given JSON body, as the hub would send it."""
 
-        with patch("requests.post", return_value=mock_response) as mock_post:
-            login("192.168.1.50")
+    def make(content=b"{}"):
+        response = requests.Response()
+        response.status_code = 200
+        response.raw = io.BytesIO(content)
+        return response
 
-            mock_post.assert_called_once()
-            call_args = mock_post.call_args
-            assert "192.168.1.50" in call_args[0][0]
-            assert call_args[1]["json"]["password"] == pynormanshutters.DEFAULT_PASSWORD
+    return make
 
-    def test_login_returns_client_with_session(self):
-        mock_response = MagicMock()
-        mock_response.cookies.get.return_value = "session-abc"
 
-        with patch("requests.post", return_value=mock_response):
-            client = login("192.168.1.50")
+@pytest.fixture
+def session_post():
+    with patch("requests.Session.post", autospec=True) as post:
+        yield post
 
-        assert isinstance(client, Client)
-        assert client.addr == "192.168.1.50"
-        assert client.session.cookies.get("Session") == "session-abc"
 
-    @pytest.mark.parametrize("addr", ["192.168.1.1", "10.0.0.5", "172.16.0.100"])
-    def test_login_uses_provided_address(self, addr):
-        mock_response = MagicMock()
-        mock_response.cookies.get.return_value = "tok"
+@pytest.mark.parametrize(
+    "method, url",
+    [
+        pytest.param(Client.get_window_info, "http://192.168.1.100/cgi-bin/cgi/getWindowInfo", id="window-info"),
+        pytest.param(Client.get_room_info, "http://192.168.1.100/cgi-bin/cgi/getRoomInfo", id="room-info"),
+        pytest.param(Client.get_scene_info, "http://192.168.1.100/cgi-bin/cgi/getSceneInfo", id="scene-info"),
+        pytest.param(Client.get_schedule_info, "http://192.168.1.100/cgi-bin/cgi/getScheduleInfo", id="schedule-info"),
+    ],
+)
+def test_info_methods_post_to_their_endpoint_and_return_json(method, url, session_post, make_response):
+    session_post.return_value = make_response(b'{"data": [{"Id": 1, "Name": "Living Room"}]}')
+    client = Client("192.168.1.100", "token")
 
-        with patch("requests.post", return_value=mock_response) as mock_post:
-            login(addr)
+    result = method(client)
 
-        assert addr in mock_post.call_args[0][0]
+    session_post.assert_called_once_with(
+        client.session,
+        url,
+        headers={"Content-Type": "application/json"},
+    )
+    assert result == {"data": [{"Id": 1, "Name": "Living Room"}]}
+
+
+@pytest.mark.parametrize(
+    "command, body",
+    [
+        pytest.param(lambda c: c.fullclose(), {"type": "fullclose", "action": 1}, id="fullclose"),
+        pytest.param(lambda c: c.fullopen(), {"type": "fullopen", "action": 1}, id="fullopen"),
+        pytest.param(lambda c: c.open_window(42), {"type": "fullopen", "action": 4, "id": 42}, id="open-window"),
+        pytest.param(lambda c: c.close_window(42), {"type": "fullclose", "action": 4, "id": 42}, id="close-window"),
+        pytest.param(
+            lambda c: c.set_window_position(42, 20),
+            {"type": "window", "action": 1, "id": 42, "position": 20},
+            id="set-window-position",
+        ),
+    ],
+)
+def test_commands_post_body_to_remote_control_and_return_json(command, body, session_post, make_response):
+    session_post.return_value = make_response(b'{"result": "ok"}')
+    client = Client("192.168.1.100", "token")
+
+    result = command(client)
+
+    session_post.assert_called_once_with(
+        client.session,
+        "http://192.168.1.100/cgi-bin/cgi/RemoteControl",
+        headers={"Content-Type": "application/json"},
+        json=body,
+    )
+    assert result == {"result": "ok"}
+
+
+def test_login_posts_default_password_and_returns_client_with_session_cookie(make_response):
+    response = make_response()
+    response.cookies.set("Session", "session-abc")
+
+    with patch("requests.post", autospec=True, return_value=response) as post:
+        client = login("192.168.1.50")
+
+    post.assert_called_once_with(
+        "http://192.168.1.50/cgi-bin/cgi/GatewayLogin",
+        headers={"Content-Type": "application/json"},
+        json={"password": "123456789", "app_version": "2.11.21"},
+    )
+    assert client.addr == "192.168.1.50"
+    assert client.session.cookies.get("Session") == "session-abc"
