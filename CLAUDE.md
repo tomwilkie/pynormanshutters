@@ -26,8 +26,11 @@ All must pass with zero errors/failures. Run `uv run ruff format .` to fix forma
 ## Adding new functionality
 
 - Add corresponding tests in `tests/test_client.py`
-- New `Client` methods: test via `patch.object(client, '_remote_control')` or by mocking `client.session.post`
-- New top-level functions: mock their external dependencies (`requests.post`, `zeroconf`, etc.)
+- Test through the public API (`Client` methods, `login`, `discover`), not private methods such as `_remote_control`
+- Mock only the external boundaries (`requests.Session.post`, `requests.post`, `zeroconf`), with `autospec=True`, and
+  assert on what the hub receives (URL, body) and what the caller gets back
+- Follow the "What a test is for" house rules; the
+  [`pytest-style`](https://github.com/tomwilkie/skills/tree/main/plugins/pytest-style) plugin has an example of each
 
 ## Lint rules
 
