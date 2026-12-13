@@ -1,4 +1,6 @@
 # Client Library and CLI for Norman PerfectTilt Motorized Shutters
+[![CI](https://github.com/tomwilkie/pynormanshutters/actions/workflows/ci.yml/badge.svg)](https://github.com/tomwilkie/pynormanshutters/actions/workflows/ci.yml) [![Coverage](https://codecov.io/gh/tomwilkie/pynormanshutters/graph/badge.svg)](https://codecov.io/gh/tomwilkie/pynormanshutters)
+
 This project provides a client library and command-line interface (CLI) to interact with
 Norman PerfectTilt motorized shutters. The CLI allows you to perform various actions such 
 as retrieving information about windows, rooms, scenes, schedules, and controlling the 
