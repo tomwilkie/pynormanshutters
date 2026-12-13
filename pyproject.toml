@@ -18,12 +18,31 @@ dependencies = [
 dev = [
     "build==1.6.1",
     "pytest==9.2.0",
+    "pytest-cov==7.1.0",
     "ruff==0.17.6",
     "twine==7.0.0",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Measure coverage on every run, and write an XML report for Codecov.
+addopts = "--cov --cov-report=term-missing --cov-report=xml"
+
+[tool.coverage.run]
+branch = true
+# All of the repo's own code, scripts included.
+source = ["."]
+omit = [
+    # The tests themselves, not code under test.
+    "tests/*",
+]
+
+[tool.coverage.report]
+# A ratchet: the measured figure rounded down. Raise it when coverage rises; never lower it.
+fail_under = 37
+# Compare against the floor at two decimal places. At the default of none, 37.86% rounds
+# up to 38% and would pass a floor of 38.
+precision = 2
 
 [tool.ruff]
 line-length = 120

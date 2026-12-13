@@ -37,6 +37,10 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Codecov authenticates the upload with OIDC instead of a stored token.
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -51,7 +55,16 @@ jobs:
         run: uv sync --locked
 
       - name: Test
+        # pyproject.toml turns on coverage, writes coverage.xml and enforces the floor.
         run: uv run --locked pytest
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
+        with:
+          use_oidc: true
+          files: coverage.xml
+          # Codecov may not be set up for this repo yet. The floor in pyproject.toml is the gate.
+          fail_ci_if_error: false
 
   build:
     runs-on: ubuntu-latest
